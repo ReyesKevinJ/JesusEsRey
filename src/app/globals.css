@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+/*
+  Tokens de marca — Jesús es Rey.
+  Valores iniciales aproximados derivados de assets/logo-jesus-es-rey.png y assets/referencia-visual-reforma.webp.
+  Centralizados para que el CMS/panel pueda sobreescribirlos en fases posteriores.
+*/
+:root {
+  /* marca */
+  --brand-red: #a91f26;
+  --brand-red-dark: #7e171c;
+  --brand-cream: #f2ddb7;
+  --brand-parchment: #fff9ed;
+  --brand-brown: #4b3028;
+  --brand-brown-soft: #6a4a3d;
+
+  /* semánticos (modo claro) */
+  --background: #fff9ed;
+  --surface: #fffdf8;
+  --surface-alt: #f7ecd4;
+  --foreground: #3f2a22;
+  --muted: #6a4a3d;
+  --border: #e6d3b0;
+  --accent: #a91f26;
+  --accent-foreground: #fff9ed;
+  --ring: #a91f26;
+
+  --radius: 0.5rem;
+}
+
+[data-theme="dark"] {
+  --background: #1f1714;
+  --surface: #2a1f1b;
+  --surface-alt: #352825;
+  --foreground: #f6ecd8;
+  --muted: #dccfb8;
+  --border: #4a3933;
+  --accent: #d35a5f;
+  --accent-foreground: #1f1714;
+  --ring: #f2ddb7;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surface-alt);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-brand-red: var(--brand-red);
+  --color-brand-red-dark: var(--brand-red-dark);
+  --color-brand-cream: var(--brand-cream);
+  --color-brand-parchment: var(--brand-parchment);
+  --color-brand-brown: var(--brand-brown);
+
+  --font-sans: var(--font-ui);
+  --font-serif: var(--font-body);
+  --font-display: var(--font-display);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-ui), system-ui, -apple-system, sans-serif;
+    line-height: 1.6;
+  }
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display), Georgia, "Times New Roman", serif;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+  }
+  .font-editorial {
+    font-family: var(--font-body), Georgia, "Times New Roman", serif;
+  }
+  a {
+    color: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--brand-cream);
+    color: var(--brand-brown);
+  }
+}
+
+@layer utilities {
+  .container-page {
+    width: min(100% - 2rem, 72rem);
+    margin-inline: auto;
+  }
+  .section-pad {
+    padding-block: 3.5rem;
+  }
+  @media (min-width: 768px) {
+    .section-pad {
+      padding-block: 5rem;
+    }
+  }
+}
