@@ -1,0 +1,101 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { logAudit } from "@/lib/audit/log";
+import { requirePermission } from "@/lib/auth/guards";
+
+const schema = z.object({
+  title: z.string().min(2).max(200),
+  slug: z.string().min(2).max(200).regex(/^[a-z0-9-]+$/),
+  bible_reference: z.string().max(200).optional().or(z.literal("")),
+  body: z.string().min(5).max(20000),
+  prayer: z.string().max(5000).optional().or(z.literal("")),
+  author_name: z.string().max(120).optional().or(z.literal("")),
+});
+function clean(value: FormDataEntryValue | null) { return typeof value === "string" ? value.trim() : ""; }
+
+export async function createDevotionalAction(formData: FormData) {
+  const { supabase, user } = await requirePermission("devotionals.create");
+  const parsed = schema.safeParse({
+    title: clean(formData.get("title")),
+    slug: clean(formData.get("slug")),
+    bible_reference: clean(formData.get("bible_reference")),
+    body: clean(formData.get("body")),
+    prayer: clean(formData.get("prayer")),
+    author_name: clean(formData.get("author_name")),
+  });
+  if (!parsed.success) redirect("/admin/devotionals?error=invalid");
+
+  const { data, error } = await supabase.from("devotionals").insert({
+    title: parsed.data.title,
+    slug: parsed.data.slug,
+    bible_reference: parsed.data.bible_reference || null,
+    body: parsed.data.body,
+    prayer: parsed.data.prayer || null,
+    author_name: parsed.data.author_name || null,
+    status: "draft",
+    created_by: user.id,
+  }).select("id").single();
+  if (error) redirect("/admin/devotionals?error=save");
+
+  await supabase.from("devotional_reviews").insert({
+    devotional_id: data.id,
+    reviewer_id: user.id,
+    action: "submitted",
+    notes: "Borrador creado",
+  });
+  await logAudit({ actorUserId: user.id, action: "devotional.create", entityType: "devotional", entityId: data.id, metadata: { slug: parsed.data.slug } });
+  revalidatePath("/admin/devotionals");
+  redirect("/admin/devotionals?saved=1");
+}
+
+export async function setDevotionalStatusAction(formData: FormData) {
+  const id = clean(formData.get("id"));
+  const status = clean(formData.get("status"));
+  if (!id) redirect("/admin/devotionals?error=invalid");
+
+  if (status === "pending_review") {
+    const { supabase, user } = await requirePermission("devotionals.create");
+    const { error } = await supabase.from("devotionals").update({ status: "pending_review" }).eq("id", id);
+    if (error) redirect("/admin/devotionals?error=save");
+    await supabase.from("devotional_reviews").insert({ devotional_id: id, reviewer_id: user.id, action: "submitted", notes: "Enviado a revisión" });
+    await logAudit({ actorUserId: user.id, action: "devotional.submit", entityType: "devotional", entityId: id });
+    revalidatePath("/admin/devotionals"); redirect("/admin/devotionals?saved=1");
+  }
+
+  if (status === "approved" || status === "rejected") {
+    const { supabase, user } = await requirePermission("devotionals.review");
+    const patch: Record<string, unknown> = { status, approved_by: status === "approved" ? user.id : null };
+    const { error } = await supabase.from("devotionals").update(patch).eq("id", id);
+    if (error) redirect("/admin/devotionals?error=save");
+    await supabase.from("devotional_reviews").insert({ devotional_id: id, reviewer_id: user.id, action: status === "approved" ? "approved" : "rejected" });
+    await logAudit({ actorUserId: user.id, action: `devotional.${status}`, entityType: "devotional", entityId: id });
+    revalidatePath("/admin/devotionals"); redirect("/admin/devotionals?saved=1");
+  }
+
+  if (status === "published") {
+    const { supabase, user } = await requirePermission("devotionals.publish");
+    // only publish if approved/scheduled
+    const { data: existing } = await supabase.from("devotionals").select("status").eq("id", id).maybeSingle();
+    if (!existing || !["approved", "scheduled", "published"].includes(existing.status)) {
+      redirect("/admin/devotionals?error=not_approved");
+    }
+    const { error } = await supabase.from("devotionals").update({ status: "published", published_at: new Date().toISOString(), published_by: user.id }).eq("id", id);
+    if (error) redirect("/admin/devotionals?error=save");
+    await supabase.from("devotional_reviews").insert({ devotional_id: id, reviewer_id: user.id, action: "published" });
+    await logAudit({ actorUserId: user.id, action: "devotional.publish", entityType: "devotional", entityId: id });
+    revalidatePath("/devotionals"); revalidatePath(`/devotionals`); revalidatePath("/admin/devotionals"); redirect("/admin/devotionals?saved=1");
+  }
+
+  if (status === "archived") {
+    const { supabase, user } = await requirePermission("devotionals.publish");
+    const { error } = await supabase.from("devotionals").update({ status: "archived" }).eq("id", id);
+    if (error) redirect("/admin/devotionals?error=save");
+    await logAudit({ actorUserId: user.id, action: "devotional.archive", entityType: "devotional", entityId: id });
+    revalidatePath("/devotionals"); revalidatePath("/admin/devotionals"); redirect("/admin/devotionals?saved=1");
+  }
+
+  redirect("/admin/devotionals?error=invalid");
+}

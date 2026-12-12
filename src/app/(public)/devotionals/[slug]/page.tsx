@@ -1,34 +1,38 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { buildPageMetadata, PlaceholderPage } from "@/components/public/page-shell";
-import { siteConfig } from "@/lib/site";
+import { getPublishedDevotionalBySlug } from "@/lib/cms/devotionals";
 
-export const metadata: Metadata = buildPageMetadata(
-  "Devocional",
-  "Devocional de Jesús es Rey."
-);
+export const dynamic = "force-dynamic";
 
-export default async function DevotionalDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  // Publicación real se habilita en Fase 5 (solo devocionales publicados).
-  if (!slug) notFound();
+  const d = await getPublishedDevotionalBySlug(slug);
+  if (!d) return buildPageMetadata("Devocional", "Devocional de Jesús es Rey.");
+  return buildPageMetadata(d.title, d.bible_reference || d.body.slice(0, 140));
+}
+
+export default async function DevotionalDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const d = await getPublishedDevotionalBySlug(slug);
+  if (!d) notFound();
+
   return (
     <PlaceholderPage
-      eyebrow="Devocional"
-      title="Devocional"
-      description="El contenido de devocionales publicados se mostrará aquí en la Fase 5, luego de la revisión y aprobación pastoral."
+      eyebrow={d.bible_reference || "Devocional"}
+      title={d.title}
+      description={d.published_at ? new Date(d.published_at).toLocaleDateString("es-AR", { dateStyle: "long" }) : "Devocional"}
     >
-      <p className="text-sm text-muted">Referencia: {slug}</p>
-      <p className="mt-4 text-sm text-muted">
-        Mientras tanto, podés seguir el canal de WhatsApp de devocionales: {" "}
-        <a className="font-medium text-brand-red underline decoration-border underline-offset-4" href={siteConfig.contact.whatsappChannel} target="_blank" rel="noopener noreferrer">
-          abrir canal
-        </a>.
-      </p>
+      <article className="max-w-3xl rounded-xl border border-border bg-surface p-6 sm:p-8">
+        <div className="whitespace-pre-line text-foreground leading-8">{d.body}</div>
+        {d.prayer ? (
+          <div className="mt-8 rounded-lg bg-surface-alt p-5">
+            <h2 className="font-display text-xl font-semibold text-foreground">Oración</h2>
+            <p className="mt-3 whitespace-pre-line text-muted">{d.prayer}</p>
+          </div>
+        ) : null}
+        {d.author_name ? <p className="mt-6 text-sm text-muted">— {d.author_name}</p> : null}
+      </article>
     </PlaceholderPage>
   );
 }

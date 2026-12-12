@@ -1,27 +1,47 @@
+import Link from "next/link";
 import { buildPageMetadata, PlaceholderPage } from "@/components/public/page-shell";
 import { siteConfig } from "@/lib/site";
+import { getPublishedDevotionals } from "@/lib/cms/devotionals";
 
 export const metadata = buildPageMetadata(
   "Devocionales",
   "Devocionales y reflexiones para fortalecer tu fe."
 );
 
-export default function DevotionalsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function DevotionalsPage() {
+  const devotionals = await getPublishedDevotionals();
+
   return (
     <PlaceholderPage
       eyebrow="Devocionales"
       title="Palabra para tu día"
       description="Reflexiones bíblicas para acompañar tu caminar con Dios. Los devocionales son preparados por el equipo y publicados tras revisión pastoral."
     >
-      <div className="rounded-xl border border-border bg-surface p-6">
-        <p className="text-muted">Todavía no hay devocionales publicados.</p>
-        <p className="mt-4 text-sm text-muted">
-          También podés seguir nuestro canal de WhatsApp: {" "}
-          <a className="font-medium text-brand-red underline decoration-border underline-offset-4" href={siteConfig.contact.whatsappChannel} target="_blank" rel="noopener noreferrer">
-            canal de devocionales
-          </a>.
-        </p>
-      </div>
+      {devotionals.length === 0 ? (
+        <div className="rounded-xl border border-border bg-surface p-6">
+          <p className="text-muted">Todavía no hay devocionales publicados.</p>
+          <p className="mt-4 text-sm text-muted">
+            También podés seguir nuestro canal de WhatsApp: {" "}
+            <a className="font-medium text-brand-red underline decoration-border underline-offset-4" href={siteConfig.contact.whatsappChannel} target="_blank" rel="noopener noreferrer">
+              canal de devocionales
+            </a>.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-6 md:grid-cols-2">
+          {devotionals.map((d) => (
+            <article key={d.id} className="rounded-xl border border-border bg-surface p-6">
+              {d.bible_reference ? <p className="text-sm font-semibold uppercase tracking-wider text-brand-red">{d.bible_reference}</p> : null}
+              <h2 className="mt-2 font-display text-2xl font-semibold text-foreground">{d.title}</h2>
+              {d.published_at ? <p className="mt-1 text-xs text-muted">{new Date(d.published_at).toLocaleDateString("es-AR", { dateStyle: "long" })}</p> : null}
+              <p className="mt-4 text-muted">{d.body.slice(0, 220)}{d.body.length > 220 ? "…" : ""}</p>
+              <Link className="mt-5 inline-flex text-sm font-semibold text-brand-red underline decoration-border underline-offset-4" href={`/devotionals/${d.slug}`}>Leer devocional</Link>
+            </article>
+          ))}
+        </div>
+      )}
     </PlaceholderPage>
   );
 }
