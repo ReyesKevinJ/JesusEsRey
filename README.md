@@ -84,6 +84,7 @@ public/brand/           # logo para uso web
 - `npm run build` — build de producción
 - `npm run start` — servir build
 - `npm run lint` — ESLint
+- `npm test` — pruebas unitarias (Vitest)
 
 ## Notificaciones (Fase 6)
 - Panel: `/admin/notifications` (permiso `notifications.manage`). Las campañas se crean como borrador y **no se envían solas**.
@@ -114,8 +115,10 @@ Pruebas RLS (entorno dev): `supabase/tests/rls_smoke.sql` y `supabase/tests/rls_
 - [x] Fase 3 — Sitio + CMS base (agenda, anuncios, galería, ofrendas, contacto, settings)
 - [x] Fase 4 — Personas y pedidos de oración privados (formularios reales, validación, anti-spam)
 - [x] Fase 5 — Devocionales (borrador → revisión pastoral → publicación/aprobación)
-- [ ] Fase 6 — Notificaciones (Web Push, Resend, Twilio WhatsApp) + cron/idempotencia
-- [ ] Fase 7 — Calidad, pruebas, hardening y despliegue
+- [x] Fase 6 — Notificaciones (Web Push, Resend, Twilio WhatsApp) + cron/idempotencia
+- [ ] Fase 7 — Calidad, pruebas, hardening y despliegue (SEO/tests/docs listos; despliegue productivo pendiente)
+
+Ver [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) para despliegue, backups y restauración.
 
 ## Pendientes antes de producción
 - Confirmar teléfono/correo institucional y datos públicos del pastor.

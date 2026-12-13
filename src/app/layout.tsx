@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   },
   description:
     "Iglesia cristiana en Corrientes, Argentina. Reuniones, devocionales, novedades y un lugar para acercarte a Dios.",
-  metadataBase: new URL("http://localhost:3000"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
   openGraph: {
     title: "Jesús es Rey",
     description: "Donde Cristo reina, ocurren milagros. Iglesia en Corrientes, Argentina.",
