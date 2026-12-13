@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { buildPageMetadata, PlaceholderPage } from "@/components/public/page-shell";
+import { PushOptIn } from "@/components/public/push-opt-in";
 import { siteConfig } from "@/lib/site";
 import { getPublishedDevotionals } from "@/lib/cms/devotionals";
 
@@ -19,6 +20,9 @@ export default async function DevotionalsPage() {
       title="Palabra para tu día"
       description="Reflexiones bíblicas para acompañar tu caminar con Dios. Los devocionales son preparados por el equipo y publicados tras revisión pastoral."
     >
+      <div className="mb-8 max-w-xl">
+        <PushOptIn />
+      </div>
       {devotionals.length === 0 ? (
         <div className="rounded-xl border border-border bg-surface p-6">
           <p className="text-muted">Todavía no hay devocionales publicados.</p>

@@ -78,15 +78,39 @@ export async function setDevotionalStatusAction(formData: FormData) {
   if (status === "published") {
     const { supabase, user } = await requirePermission("devotionals.publish");
     // only publish if approved/scheduled
-    const { data: existing } = await supabase.from("devotionals").select("status").eq("id", id).maybeSingle();
+    const { data: existing } = await supabase
+      .from("devotionals")
+      .select("status,title,slug,bible_reference,body")
+      .eq("id", id)
+      .maybeSingle();
     if (!existing || !["approved", "scheduled", "published"].includes(existing.status)) {
       redirect("/admin/devotionals?error=not_approved");
     }
     const { error } = await supabase.from("devotionals").update({ status: "published", published_at: new Date().toISOString(), published_by: user.id }).eq("id", id);
     if (error) redirect("/admin/devotionals?error=save");
     await supabase.from("devotional_reviews").insert({ devotional_id: id, reviewer_id: user.id, action: "published" });
-    await logAudit({ actorUserId: user.id, action: "devotional.publish", entityType: "devotional", entityId: id });
-    revalidatePath("/devotionals"); revalidatePath(`/devotionals`); revalidatePath("/admin/devotionals"); redirect("/admin/devotionals?saved=1");
+
+    // Prepare (do not auto-send) a push campaign for subscribers. Dispatch is manual/cron.
+    const { data: existingCampaign } = await supabase
+      .from("notification_campaigns")
+      .select("id")
+      .contains("payload", { devotionalId: id })
+      .maybeSingle();
+    if (!existingCampaign) {
+      await supabase.from("notification_campaigns").insert({
+        title: `Devocional: ${existing.title}`,
+        channel: "push",
+        topic: "devotionals",
+        status: "draft",
+        subject: existing.title,
+        body: existing.bible_reference ? `${existing.bible_reference} — ${existing.body.slice(0, 140)}` : existing.body.slice(0, 160),
+        payload: { devotionalId: id, url: `/devotionals/${existing.slug}`, tag: `devotional-${id}` },
+        created_by: user.id,
+      });
+    }
+
+    await logAudit({ actorUserId: user.id, action: "devotional.publish", entityType: "devotional", entityId: id, metadata: { slug: existing.slug } });
+    revalidatePath("/devotionals"); revalidatePath(`/devotionals/${existing.slug}`); revalidatePath("/admin/devotionals"); redirect("/admin/devotionals?saved=1");
   }
 
   if (status === "archived") {

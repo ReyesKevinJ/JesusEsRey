@@ -85,6 +85,18 @@ public/brand/           # logo para uso web
 - `npm run start` — servir build
 - `npm run lint` — ESLint
 
+## Notificaciones (Fase 6)
+- Panel: `/admin/notifications` (permiso `notifications.manage`). Las campañas se crean como borrador y **no se envían solas**.
+- Publicar un devocional prepara (no envía) una campaña push para `/devotionals/<slug>`.
+- Web Push: opt-in público en `/devotionals` (service worker `public/sw.js` + `POST /api/push/subscribe`). Requiere `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+- Email: Resend (`RESEND_API_KEY`, `EMAIL_FROM`). WhatsApp: Twilio con **plantillas aprobadas** (`TWILIO_*` + `ContentSid`).
+- Entrega idempotente con `notification_deliveries.idempotency_key`. Disparo manual desde el panel o por cron:
+  ```bash
+  curl -X POST "$NEXT_PUBLIC_SITE_URL/api/cron/dispatch-notifications" \
+    -H "Authorization: Bearer $CRON_SECRET"
+  ```
+- Sin credenciales, los canales quedan como `skipped` (no se envía nada real).
+
 ## Base de datos y migraciones
 - `0001` esquema base (personas, ministerios, eventos, anuncios, galería, devocionales, notificaciones, auditoría, etc.)
 - `0002` devocionales/notificaciones/auditoría
@@ -101,7 +113,7 @@ Pruebas RLS (entorno dev): `supabase/tests/rls_smoke.sql` y `supabase/tests/rls_
 - [x] Fase 2 — Supabase/Auth/RBAC/RLS/migraciones
 - [x] Fase 3 — Sitio + CMS base (agenda, anuncios, galería, ofrendas, contacto, settings)
 - [x] Fase 4 — Personas y pedidos de oración privados (formularios reales, validación, anti-spam)
-- [ ] Fase 5 — Devocionales (borrador → revisión pastoral → publicación/programación)
+- [x] Fase 5 — Devocionales (borrador → revisión pastoral → publicación/aprobación)
 - [ ] Fase 6 — Notificaciones (Web Push, Resend, Twilio WhatsApp) + cron/idempotencia
 - [ ] Fase 7 — Calidad, pruebas, hardening y despliegue
 
