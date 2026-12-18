@@ -1,4 +1,5 @@
 
+import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { siteConfig } from "@/lib/site";
 
@@ -69,6 +70,28 @@ export type DonationSettings = {
   instructions: string | null;
 };
 
+export type PageRow = {
+  id: string;
+  slug: string;
+  title: string;
+  status: string;
+  seo_title: string | null;
+  seo_description: string | null;
+  published_at: string | null;
+};
+
+export type PageSectionRow = {
+  id: string;
+  key: string;
+  type: string;
+  title: string | null;
+  content: Record<string, unknown>;
+  sort_order: number;
+  is_visible: boolean;
+};
+
+export type PublishedPage = { page: PageRow; sections: PageSectionRow[] };
+
 const defaultSettings: SiteSettings = {
   church_name: siteConfig.name,
   tagline: siteConfig.tagline,
@@ -136,6 +159,46 @@ export async function getPublishedAnnouncements(limit = 20): Promise<Announcemen
   } catch {
     return [];
   }
+}
+
+export async function getPublishedPage(slug: string): Promise<PublishedPage | null> {
+  try {
+    const supabase = await createClient();
+    const { data: page, error: pageError } = await supabase
+      .from("pages")
+      .select("id,slug,title,status,seo_title,seo_description,published_at")
+      .eq("slug", slug)
+      .eq("status", "published")
+      .maybeSingle();
+    if (pageError || !page) return null;
+
+    const { data: sections, error: sectionsError } = await supabase
+      .from("page_sections")
+      .select("id,key,type,title,content,sort_order,is_visible")
+      .eq("page_id", page.id)
+      .eq("is_visible", true)
+      .order("sort_order", { ascending: true });
+    if (sectionsError) return { page: page as PageRow, sections: [] };
+
+    return { page: page as PageRow, sections: (sections ?? []) as PageSectionRow[] };
+  } catch {
+    return null;
+  }
+}
+
+export async function generateCmsMetadata(
+  slug: string,
+  fallbackTitle: string,
+  fallbackDescription: string
+): Promise<Metadata> {
+  const result = await getPublishedPage(slug);
+  const title = result?.page.seo_title || result?.page.title || fallbackTitle;
+  const description = result?.page.seo_description || fallbackDescription;
+  return {
+    title,
+    description,
+    openGraph: { title, description, locale: "es_AR", type: "website" },
+  };
 }
 
 export async function getPublishedGallery(limit = 24): Promise<GalleryRow[]> {

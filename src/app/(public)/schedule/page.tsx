@@ -1,24 +1,27 @@
-import { buildPageMetadata, PlaceholderPage } from "@/components/public/page-shell";
-import { dayName, formatTime, getPublishedEvents } from "@/lib/cms/public";
-import { getSiteSettings } from "@/lib/cms/public";
-
-export const metadata = buildPageMetadata(
-  "Reuniones y eventos",
-  "Horarios de reuniones y próximos eventos de Jesús es Rey en Corrientes."
-);
+import { CmsSections } from "@/components/public/cms-sections";
+import { PlaceholderPage } from "@/components/public/page-shell";
+import { dayName, formatTime, generateCmsMetadata, getPublishedEvents, getPublishedPage, getSiteSettings } from "@/lib/cms/public";
 
 export const dynamic = "force-dynamic";
 
+const fallbackTitle = "Reuniones y eventos";
+const fallbackDescription = "Horarios de reuniones y próximos eventos de Jesús es Rey en Corrientes.";
+
+export async function generateMetadata() {
+  return generateCmsMetadata("schedule", fallbackTitle, fallbackDescription);
+}
+
 export default async function SchedulePage() {
-  const [events, settings] = await Promise.all([getPublishedEvents(), getSiteSettings()]);
+  const [events, settings, cms] = await Promise.all([getPublishedEvents(), getSiteSettings(), getPublishedPage("schedule")]);
   const recurring = events.filter((e) => e.event_type === "recurring");
   const special = events.filter((e) => e.event_type === "special");
+  const hero = cms?.sections.find((section) => section.key === "hero" || section.key === "intro");
 
   return (
     <PlaceholderPage
-      eyebrow="Agenda"
+      eyebrow={hero?.title || cms?.page.title || "Agenda"}
       title="Reuniones y eventos"
-      description={`Encontrá nuestros horarios habituales y los próximos eventos. Horario local (${settings.city}, ${settings.country}).`}
+      description={cms?.page.seo_description || `Encontrá nuestros horarios habituales y los próximos eventos. Horario local (${settings.city}, ${settings.country}).`}
     >
       <div className="grid gap-6 md:grid-cols-2">
         {recurring.length === 0 ? (
@@ -56,6 +59,7 @@ export default async function SchedulePage() {
           </div>
         )}
       </div>
+      <CmsSections sections={cms?.sections ?? []} />
     </PlaceholderPage>
   );
 }

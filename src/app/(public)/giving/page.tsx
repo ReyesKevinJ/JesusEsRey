@@ -1,22 +1,26 @@
-import { buildPageMetadata, PlaceholderPage } from "@/components/public/page-shell";
-import { getDonationSettings } from "@/lib/cms/public";
-
-export const metadata = buildPageMetadata(
-  "Ofrendas y diezmos",
-  "Información para ofrendar y diezmar en Jesús es Rey."
-);
+import { CmsSections } from "@/components/public/cms-sections";
+import { PlaceholderPage } from "@/components/public/page-shell";
+import { generateCmsMetadata, getDonationSettings, getPublishedPage } from "@/lib/cms/public";
 
 export const dynamic = "force-dynamic";
 
+const fallbackTitle = "Ofrendas y diezmos";
+const fallbackDescription = "Información para ofrendar y diezmar en Jesús es Rey.";
+
+export async function generateMetadata() {
+  return generateCmsMetadata("giving", fallbackTitle, fallbackDescription);
+}
+
 export default async function GivingPage() {
-  const g = await getDonationSettings();
+  const [g, cms] = await Promise.all([getDonationSettings(), getPublishedPage("giving")]);
   const hasData = g.is_enabled && g.alias;
+  const hero = cms?.sections.find((section) => section.key === "hero" || section.key === "intro");
 
   return (
     <PlaceholderPage
-      eyebrow="Ofrendas y diezmos"
+      eyebrow={hero?.title || cms?.page.title || fallbackTitle}
       title="Tu generosidad hace la diferencia"
-      description="Cada ofrenda y diezmo sostiene la obra de la iglesia y ayuda a alcanzar más vidas. Gracias por tu disposición."
+      description={cms?.page.seo_description || "Cada ofrenda y diezmo sostiene la obra de la iglesia y ayuda a alcanzar más vidas. Gracias por tu disposición."}
     >
       <div className="max-w-2xl rounded-xl border border-border bg-surface p-6">
         {hasData ? (
@@ -35,6 +39,7 @@ export default async function GivingPage() {
         )}
         <p className="mt-6 text-xs text-muted">No se procesan pagos en este sitio ni se solicitan credenciales bancarias.</p>
       </div>
+      <CmsSections sections={cms?.sections ?? []} />
     </PlaceholderPage>
   );
 }

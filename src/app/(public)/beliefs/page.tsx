@@ -1,20 +1,41 @@
-import { buildPageMetadata, PlaceholderPage } from "@/components/public/page-shell";
+import { CmsSections } from "@/components/public/cms-sections";
+import { PlaceholderPage } from "@/components/public/page-shell";
+import { generateCmsMetadata, getPublishedPage } from "@/lib/cms/public";
 
-export const metadata = buildPageMetadata(
-  "Nuestra fe",
-  "Misión, visión, valores e historia de la iglesia Jesús es Rey."
-);
+export const dynamic = "force-dynamic";
 
-const values = [
-  { title: "Misión", text: "Contenido editable desde el panel." },
-  { title: "Visión", text: "Contenido editable desde el panel." },
-  { title: "Valores", text: "Contenido editable desde el panel." },
-];
+const fallbackTitle = "Nuestra fe";
+const fallbackDescription = "Misión, visión, valores e historia de la iglesia Jesús es Rey.";
 
-export default function BeliefsPage() {
+export async function generateMetadata() {
+  return generateCmsMetadata("beliefs", fallbackTitle, fallbackDescription);
+}
+
+export default async function BeliefsPage() {
+  const cms = await getPublishedPage("beliefs");
+  const hero = cms?.sections.find((section) => section.key === "hero" || section.key === "intro");
+
+  if (cms && cms.sections.length > 0) {
+    return (
+      <PlaceholderPage
+        eyebrow={cms.page.title || fallbackTitle}
+        title={hero?.title || cms.page.title || "Misión, visión y valores"}
+        description={cms.page.seo_description || fallbackDescription}
+      >
+        <CmsSections sections={cms.sections} />
+      </PlaceholderPage>
+    );
+  }
+
+  const values = [
+    { title: "Misión", text: "Contenido editable desde el panel." },
+    { title: "Visión", text: "Contenido editable desde el panel." },
+    { title: "Valores", text: "Contenido editable desde el panel." },
+  ];
+
   return (
     <PlaceholderPage
-      eyebrow="Nuestra fe"
+      eyebrow={fallbackTitle}
       title="Misión, visión y valores"
       description="Creemos en Jesús y en el poder de su Palabra. Aquí compartiremos la misión, visión, valores e historia de la iglesia."
     >

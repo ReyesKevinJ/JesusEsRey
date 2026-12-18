@@ -1,20 +1,25 @@
-import { buildPageMetadata, PlaceholderPage } from "@/components/public/page-shell";
-import { getSiteSettings } from "@/lib/cms/public";
-
-export const metadata = buildPageMetadata(
-  "Contacto",
-  "Dirección y canales de contacto de Jesús es Rey en Corrientes."
-);
+import { CmsSections } from "@/components/public/cms-sections";
+import { PlaceholderPage } from "@/components/public/page-shell";
+import { generateCmsMetadata, getPublishedPage, getSiteSettings } from "@/lib/cms/public";
 
 export const dynamic = "force-dynamic";
 
+const fallbackTitle = "Contacto";
+const fallbackDescription = "Dirección y canales de contacto de Jesús es Rey en Corrientes.";
+
+export async function generateMetadata() {
+  return generateCmsMetadata("contact", fallbackTitle, fallbackDescription);
+}
+
 export default async function ContactPage() {
-  const s = await getSiteSettings();
+  const [s, cms] = await Promise.all([getSiteSettings(), getPublishedPage("contact")]);
+  const hero = cms?.sections.find((section) => section.key === "hero" || section.key === "intro");
+
   return (
     <PlaceholderPage
-      eyebrow="Contacto"
+      eyebrow={hero?.title || cms?.page.title || fallbackTitle}
       title="Estamos cerca"
-      description="Queremos escucharte. Podés visitarnos en nuestras reuniones o escribirnos por nuestros canales."
+      description={cms?.page.seo_description || "Queremos escucharte. Podés visitarnos en nuestras reuniones o escribirnos por nuestros canales."}
     >
       <div className="grid gap-6 md:grid-cols-2">
         <div className="rounded-xl border border-border bg-surface p-6">
@@ -42,6 +47,7 @@ export default async function ContactPage() {
           </ul>
         </div>
       </div>
+      <CmsSections sections={cms?.sections ?? []} />
     </PlaceholderPage>
   );
 }

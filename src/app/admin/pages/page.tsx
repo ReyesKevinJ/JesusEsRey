@@ -1,6 +1,7 @@
 import { AdminShell } from "@/components/admin/admin-shell";
 import { requirePermission } from "@/lib/auth/guards";
-import { createSectionAction, updatePageAction, updateSectionAction } from "@/lib/cms/page-actions";
+import { createPageAction, createSectionAction, updatePageAction, updateSectionAction } from "@/lib/cms/page-actions";
+
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,19 @@ export default async function AdminPagesPage({ searchParams }: { searchParams: P
             ))}
             {(pages ?? []).length === 0 ? <li className="px-3 py-2 text-sm text-muted">No hay páginas cargadas.</li> : null}
           </ul>
+          <form action={createPageAction} className="mt-5 space-y-3 border-t border-border pt-5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted">Nueva página</p>
+            <input name="slug" required pattern="[a-z0-9-]+" placeholder="slug" className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
+            <input name="title" required placeholder="Título" className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
+            <select name="status" defaultValue="draft" className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm">
+              <option value="draft">Borrador</option>
+              <option value="published">Publicado</option>
+              <option value="archived">Archivado</option>
+            </select>
+            <button type="submit" className="w-full rounded-md bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground hover:opacity-90">Crear página</button>
+          </form>
         </aside>
+
 
         <div className="space-y-6">
           {!selected ? (
@@ -49,8 +62,10 @@ export default async function AdminPagesPage({ searchParams }: { searchParams: P
                 <h2 className="font-display text-2xl font-semibold text-foreground">Página: /{selected.slug}</h2>
                 <form action={updatePageAction} className="mt-4 grid gap-4 sm:grid-cols-2">
                   <input type="hidden" name="id" value={selected.id} />
+                  <input type="hidden" name="slug" value={selected.slug} />
                   <div>
                     <label className="block text-sm font-medium" htmlFor="title">Título</label>
+
                     <input id="title" name="title" required defaultValue={selected.title} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" />
                   </div>
                   <div>
@@ -84,6 +99,8 @@ export default async function AdminPagesPage({ searchParams }: { searchParams: P
                       <form key={s.id} action={updateSectionAction} className="rounded-lg border border-border bg-surface-alt p-4 space-y-3">
                         <input type="hidden" name="id" value={s.id} />
                         <input type="hidden" name="page_id" value={selected.id} />
+                        <input type="hidden" name="page_slug" value={selected.slug} />
+
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <p className="text-xs font-semibold uppercase tracking-wider text-brand-red">{s.key} <span className="text-muted">({s.type})</span></p>
                           <label className="inline-flex items-center gap-2 text-sm"><input type="checkbox" name="is_visible" defaultChecked={s.is_visible} /> Visible</label>
@@ -113,7 +130,9 @@ export default async function AdminPagesPage({ searchParams }: { searchParams: P
                   <h3 className="font-semibold text-foreground">Agregar sección</h3>
                   <form action={createSectionAction} className="mt-3 grid gap-3 sm:grid-cols-4">
                     <input type="hidden" name="page_id" value={selected.id} />
+                    <input type="hidden" name="page_slug" value={selected.slug} />
                     <div><label className="block text-sm font-medium" htmlFor="new-key">Clave</label><input id="new-key" name="key" required pattern="[a-z0-9_-]+" className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" placeholder="hero" /></div>
+
                     <div><label className="block text-sm font-medium" htmlFor="new-type">Tipo</label><input id="new-type" name="type" defaultValue="text" className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" /></div>
                     <div className="sm:col-span-2"><label className="block text-sm font-medium" htmlFor="new-title">Título</label><input id="new-title" name="title" className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" /></div>
                     <div className="sm:col-span-4"><button type="submit" className="rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-surface-alt">Crear sección</button></div>

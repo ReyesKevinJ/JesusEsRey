@@ -1,21 +1,25 @@
-import { buildPageMetadata, PlaceholderPage } from "@/components/public/page-shell";
-import { getPublishedAnnouncements } from "@/lib/cms/public";
-
-export const metadata = buildPageMetadata(
-  "Novedades",
-  "Anuncios y novedades de la iglesia Jesús es Rey."
-);
+import { CmsSections } from "@/components/public/cms-sections";
+import { PlaceholderPage } from "@/components/public/page-shell";
+import { generateCmsMetadata, getPublishedAnnouncements, getPublishedPage } from "@/lib/cms/public";
 
 export const dynamic = "force-dynamic";
 
+const fallbackTitle = "Novedades";
+const fallbackDescription = "Anuncios y novedades de la iglesia Jesús es Rey.";
+
+export async function generateMetadata() {
+  return generateCmsMetadata("news", fallbackTitle, fallbackDescription);
+}
+
 export default async function NewsPage() {
-  const items = await getPublishedAnnouncements();
+  const [items, cms] = await Promise.all([getPublishedAnnouncements(), getPublishedPage("news")]);
+  const hero = cms?.sections.find((section) => section.key === "hero" || section.key === "intro");
 
   return (
     <PlaceholderPage
-      eyebrow="Novedades"
+      eyebrow={hero?.title || cms?.page.title || fallbackTitle}
       title="Anuncios y noticias"
-      description="Aquí vas a encontrar las últimas novedades de la iglesia."
+      description={cms?.page.seo_description || "Aquí vas a encontrar las últimas novedades de la iglesia."}
     >
       {items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-muted">
@@ -30,11 +34,12 @@ export default async function NewsPage() {
               {item.published_at ? (
                 <p className="mt-1 text-xs text-muted">{new Date(item.published_at).toLocaleDateString("es-AR", { dateStyle: "long" })}</p>
               ) : null}
-              <p className="mt-4 text-muted whitespace-pre-line">{item.excerpt || item.body}</p>
+              <p className="mt-4 whitespace-pre-line text-muted">{item.excerpt || item.body}</p>
             </article>
           ))}
         </div>
       )}
+      <CmsSections sections={cms?.sections ?? []} />
     </PlaceholderPage>
   );
 }

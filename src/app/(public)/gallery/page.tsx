@@ -1,19 +1,21 @@
 import Image from "next/image";
-import { buildPageMetadata, PlaceholderPage } from "@/components/public/page-shell";
+import { CmsSections } from "@/components/public/cms-sections";
+import { PlaceholderPage } from "@/components/public/page-shell";
 import { siteConfig } from "@/lib/site";
-import { getPublishedGallery } from "@/lib/cms/public";
-
-export const metadata = buildPageMetadata(
-  "Galería",
-  "Fotos y momentos de la comunidad Jesús es Rey."
-);
+import { generateCmsMetadata, getPublishedGallery, getPublishedPage } from "@/lib/cms/public";
 
 export const dynamic = "force-dynamic";
+
+const fallbackTitle = "Galería";
+const fallbackDescription = "Fotos y momentos de la comunidad Jesús es Rey.";
+
+export async function generateMetadata() {
+  return generateCmsMetadata("gallery", fallbackTitle, fallbackDescription);
+}
 
 function instagramEmbedUrl(url: string) {
   try {
     const u = new URL(url);
-    // normalize to /p/<code>/embed for posts and /reel/<code>/embed for reels
     const parts = u.pathname.split("/").filter(Boolean);
     const kind = parts[0];
     const code = parts[1];
@@ -21,19 +23,20 @@ function instagramEmbedUrl(url: string) {
       return `https://www.instagram.com/${kind}/${code}/embed/captioned/`;
     }
   } catch {
-    // ignore
+    return null;
   }
   return null;
 }
 
 export default async function GalleryPage() {
-  const items = await getPublishedGallery();
+  const [items, cms] = await Promise.all([getPublishedGallery(), getPublishedPage("gallery")]);
+  const hero = cms?.sections.find((section) => section.key === "hero" || section.key === "intro");
 
   return (
     <PlaceholderPage
-      eyebrow="Galería"
+      eyebrow={hero?.title || cms?.page.title || fallbackTitle}
       title="Momentos que compartimos"
-      description="Una selección de fotos y momentos de nuestra comunidad. Las publicaciones de Instagram se muestran aquí solo cuando el equipo las selecciona."
+      description={cms?.page.seo_description || "Una selección de fotos y momentos de nuestra comunidad. Las publicaciones de Instagram se muestran aquí solo cuando el equipo las selecciona."}
     >
       {items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-muted">
@@ -86,6 +89,7 @@ export default async function GalleryPage() {
           })}
         </div>
       )}
+      <CmsSections sections={cms?.sections ?? []} />
     </PlaceholderPage>
   );
 }

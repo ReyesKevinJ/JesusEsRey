@@ -1,11 +1,22 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CmsSections } from "@/components/public/cms-sections";
 import { siteConfig } from "@/lib/site";
-import { dayName, formatTime, getPublishedEvents, getSiteSettings } from "@/lib/cms/public";
+import { dayName, formatTime, generateCmsMetadata, getPublishedEvents, getPublishedPage, getSiteSettings } from "@/lib/cms/public";
+
 
 export const dynamic = "force-dynamic";
 
+export function generateMetadata() {
+  return generateCmsMetadata(
+    "home",
+    "Jesús es Rey",
+    "Iglesia cristiana en Corrientes, Argentina. Un lugar para conocer a Jesús y caminar juntos."
+  );
+}
+
 function SectionHeading({
+
   eyebrow,
   title,
   text,
@@ -24,7 +35,8 @@ function SectionHeading({
 }
 
 export default async function HomePage() {
-  const [events, settings] = await Promise.all([getPublishedEvents(), getSiteSettings()]);
+  const [events, settings, cms] = await Promise.all([getPublishedEvents(), getSiteSettings(), getPublishedPage("home")]);
+
   const recurring = events.filter((e) => e.event_type === "recurring").slice(0, 2);
   const schedule = recurring.length > 0 ? recurring : siteConfig.schedule.map((s) => ({
     id: s.id, title: s.name, description: s.description, day_of_week: s.day === "Sábados" ? 6 : 0, starts_at: "19:00", location: siteConfig.location.full,
@@ -121,7 +133,16 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {cms && cms.sections.length > 0 ? (
+        <section className="section-pad">
+          <div className="container-page">
+            <CmsSections sections={cms.sections} />
+          </div>
+        </section>
+      ) : null}
+
       <section className="border-t border-border bg-brand-red text-brand-parchment">
+
         <div className="container-page flex flex-col items-start justify-between gap-6 py-12 md:flex-row md:items-center">
           <div>
             <h2 className="font-display text-3xl font-semibold">¿Primera vez por acá?</h2>

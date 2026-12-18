@@ -1,24 +1,29 @@
 import Link from "next/link";
-import { buildPageMetadata, PlaceholderPage } from "@/components/public/page-shell";
+import { CmsSections } from "@/components/public/cms-sections";
+import { PlaceholderPage } from "@/components/public/page-shell";
 import { PushOptIn } from "@/components/public/push-opt-in";
 import { siteConfig } from "@/lib/site";
 import { getPublishedDevotionals } from "@/lib/cms/devotionals";
-
-export const metadata = buildPageMetadata(
-  "Devocionales",
-  "Devocionales y reflexiones para fortalecer tu fe."
-);
+import { generateCmsMetadata, getPublishedPage } from "@/lib/cms/public";
 
 export const dynamic = "force-dynamic";
 
+const fallbackTitle = "Devocionales";
+const fallbackDescription = "Devocionales y reflexiones para fortalecer tu fe.";
+
+export async function generateMetadata() {
+  return generateCmsMetadata("devotionals", fallbackTitle, fallbackDescription);
+}
+
 export default async function DevotionalsPage() {
-  const devotionals = await getPublishedDevotionals();
+  const [devotionals, cms] = await Promise.all([getPublishedDevotionals(), getPublishedPage("devotionals")]);
+  const hero = cms?.sections.find((section) => section.key === "hero" || section.key === "intro");
 
   return (
     <PlaceholderPage
-      eyebrow="Devocionales"
+      eyebrow={hero?.title || cms?.page.title || fallbackTitle}
       title="Palabra para tu día"
-      description="Reflexiones bíblicas para acompañar tu caminar con Dios. Los devocionales son preparados por el equipo y publicados tras revisión pastoral."
+      description={cms?.page.seo_description || "Reflexiones bíblicas para acompañar tu caminar con Dios. Los devocionales son preparados por el equipo y publicados tras revisión pastoral."}
     >
       <div className="mb-8 max-w-xl">
         <PushOptIn />
@@ -46,6 +51,7 @@ export default async function DevotionalsPage() {
           ))}
         </div>
       )}
+      <CmsSections sections={cms?.sections ?? []} />
     </PlaceholderPage>
   );
 }
