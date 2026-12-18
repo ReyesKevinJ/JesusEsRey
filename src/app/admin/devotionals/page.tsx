@@ -1,6 +1,6 @@
 import { AdminShell } from "@/components/admin/admin-shell";
 import { requirePermission } from "@/lib/auth/guards";
-import { createDevotionalAction, setDevotionalStatusAction } from "@/lib/cms/devotional-actions";
+import { createDevotionalAction, setDevotionalStatusAction, updateDevotionalAction } from "@/lib/cms/devotional-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,7 @@ const statusLabels: Record<string, string> = {
   archived: "Archivado",
 };
 
-export default async function AdminDevotionalsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
+export default async function AdminDevotionalsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string; edit?: string }> }) {
   const { supabase } = await requirePermission("devotionals.create");
   const params = await searchParams;
 
@@ -25,9 +25,11 @@ export default async function AdminDevotionalsPage({ searchParams }: { searchPar
 
   const { data: items } = await supabase
     .from("devotionals")
-    .select("id,title,slug,bible_reference,status,author_name,published_at,created_at")
+    .select("id,title,slug,bible_reference,body,prayer,author_name,status,published_at,created_at")
     .order("created_at", { ascending: false })
     .limit(100);
+
+  const editing = params.edit ? (items ?? []).find((d) => d.id === params.edit) ?? null : null;
 
   return (
     <AdminShell title="Devocionales" description="Borradores, revisión pastoral y publicación. Nada se publica sin aprobación pastoral.">
@@ -36,15 +38,22 @@ export default async function AdminDevotionalsPage({ searchParams }: { searchPar
 
       <div className="grid gap-8 xl:grid-cols-[1fr_1.1fr]">
         <div className="rounded-xl border border-border bg-surface-alt p-5">
-          <h2 className="font-display text-2xl font-semibold text-foreground">Nuevo devocional</h2>
-          <form action={createDevotionalAction} className="mt-4 space-y-4">
-            <div><label className="block text-sm font-medium" htmlFor="title">Título</label><input id="title" name="title" required className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" /></div>
-            <div><label className="block text-sm font-medium" htmlFor="slug">Slug</label><input id="slug" name="slug" required pattern="[a-z0-9-]+" className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" placeholder="confia-en-dios" /></div>
-            <div><label className="block text-sm font-medium" htmlFor="bible_reference">Cita bíblica</label><input id="bible_reference" name="bible_reference" className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" placeholder="Salmos 23:1" /></div>
-            <div><label className="block text-sm font-medium" htmlFor="body">Reflexión</label><textarea id="body" name="body" required rows={8} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" /></div>
-            <div><label className="block text-sm font-medium" htmlFor="prayer">Oración (opcional)</label><textarea id="prayer" name="prayer" rows={3} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" /></div>
-            <div><label className="block text-sm font-medium" htmlFor="author_name">Autor / fuente (opcional)</label><input id="author_name" name="author_name" className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" /></div>
-            <button type="submit" className="rounded-md bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:opacity-90">Guardar borrador</button>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-2xl font-semibold text-foreground">{editing ? "Editar devocional" : "Nuevo devocional"}</h2>
+            {editing ? <a className="text-sm underline decoration-border underline-offset-4" href="/admin/devotionals">Cancelar</a> : null}
+          </div>
+          {editing && !["draft", "rejected"].includes(editing.status) ? (
+            <p className="mt-3 text-sm text-muted">Este devocional está en estado <strong>{statusLabels[editing.status] ?? editing.status}</strong> y no se puede editar (solo borradores o rechazados).</p>
+          ) : null}
+          <form action={editing ? updateDevotionalAction : createDevotionalAction} className="mt-4 space-y-4">
+            {editing ? <input type="hidden" name="id" value={editing.id} /> : null}
+            <div><label className="block text-sm font-medium" htmlFor="title">Título</label><input id="title" name="title" required defaultValue={editing?.title ?? ""} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" /></div>
+            <div><label className="block text-sm font-medium" htmlFor="slug">Slug</label><input id="slug" name="slug" required defaultValue={editing?.slug ?? ""} pattern="[a-z0-9-]+" className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" placeholder="confia-en-dios" /></div>
+            <div><label className="block text-sm font-medium" htmlFor="bible_reference">Cita bíblica</label><input id="bible_reference" name="bible_reference" defaultValue={editing?.bible_reference ?? ""} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" placeholder="Salmos 23:1" /></div>
+            <div><label className="block text-sm font-medium" htmlFor="body">Reflexión</label><textarea id="body" name="body" required rows={8} defaultValue={editing?.body ?? ""} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" /></div>
+            <div><label className="block text-sm font-medium" htmlFor="prayer">Oración (opcional)</label><textarea id="prayer" name="prayer" rows={3} defaultValue={editing?.prayer ?? ""} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" /></div>
+            <div><label className="block text-sm font-medium" htmlFor="author_name">Autor / fuente (opcional)</label><input id="author_name" name="author_name" defaultValue={editing?.author_name ?? ""} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" /></div>
+            <button type="submit" className="rounded-md bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:opacity-90">{editing ? "Actualizar borrador" : "Guardar borrador"}</button>
           </form>
           <p className="mt-4 text-xs text-muted">El borrador queda pendiente de envío a revisión pastoral. No se publica ni se notifica automáticamente.</p>
         </div>
@@ -61,6 +70,7 @@ export default async function AdminDevotionalsPage({ searchParams }: { searchPar
                     <p className="mt-1 text-xs text-muted">{d.bible_reference || "Sin cita"} {d.author_name ? `· ${d.author_name}` : ""}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    {["draft", "rejected"].includes(d.status) ? <a href={`/admin/devotionals?edit=${d.id}`} className="rounded-md border border-border px-3 py-2 text-xs hover:bg-surface-alt">Editar</a> : null}
                     {d.status === "draft" || d.status === "rejected" ? (
                       <form action={setDevotionalStatusAction}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="status" value="pending_review" /><button type="submit" className="rounded-md border border-border px-3 py-2 text-xs hover:bg-surface-alt">Enviar a revisión</button></form>
                     ) : null}

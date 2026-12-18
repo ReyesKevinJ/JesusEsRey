@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { buildPageMetadata, PlaceholderPage } from "@/components/public/page-shell";
+import { siteConfig } from "@/lib/site";
 import { getPublishedGallery } from "@/lib/cms/public";
 
 export const metadata = buildPageMetadata(
@@ -9,6 +10,22 @@ export const metadata = buildPageMetadata(
 
 export const dynamic = "force-dynamic";
 
+function instagramEmbedUrl(url: string) {
+  try {
+    const u = new URL(url);
+    // normalize to /p/<code>/embed for posts and /reel/<code>/embed for reels
+    const parts = u.pathname.split("/").filter(Boolean);
+    const kind = parts[0];
+    const code = parts[1];
+    if ((kind === "p" || kind === "reel") && code) {
+      return `https://www.instagram.com/${kind}/${code}/embed/captioned/`;
+    }
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
 export default async function GalleryPage() {
   const items = await getPublishedGallery();
 
@@ -16,40 +33,57 @@ export default async function GalleryPage() {
     <PlaceholderPage
       eyebrow="Galería"
       title="Momentos que compartimos"
-      description="Una selección de fotos y momentos de nuestra comunidad. El contenido de la galería es elegido y administrado por el equipo de la iglesia."
+      description="Una selección de fotos y momentos de nuestra comunidad. Las publicaciones de Instagram se muestran aquí solo cuando el equipo las selecciona."
     >
       {items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-surface p-8 text-muted">
-          La galería estará disponible pronto. Las publicaciones de Instagram se mostrarán aquí solo cuando el equipo las seleccione.
+          <p>La galería estará disponible pronto.</p>
+          <p className="mt-3 text-sm">
+            Mientras tanto podés ver nuestro perfil: {" "}
+            <a className="font-medium text-brand-red underline decoration-border underline-offset-4" href={siteConfig.contact.instagram} target="_blank" rel="noopener noreferrer">Instagram de Jesús es Rey</a>.
+          </p>
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => (
-            <article key={item.id} className="overflow-hidden rounded-xl border border-border bg-surface">
-              {item.media_type === "image" && (item.media_url || item.thumbnail_url) ? (
-                <div className="relative aspect-[4/3] bg-surface-alt">
-                  <Image src={(item.media_url || item.thumbnail_url) as string} alt={item.title || "Foto de la comunidad"} fill className="object-cover" sizes="(max-width: 768px) 100vw, 33vw" />
-                </div>
-              ) : item.media_type === "instagram" ? (
-                <div className="flex aspect-[4/3] items-center justify-center bg-surface-alt p-6 text-center">
-                  <div>
-                    <p className="font-medium text-foreground">Publicación de Instagram</p>
-                    {item.instagram_url ? (
-                      <a className="mt-3 inline-flex text-sm font-semibold text-brand-red underline decoration-border underline-offset-4" href={item.instagram_url} target="_blank" rel="noopener noreferrer">Ver en Instagram</a>
-                    ) : <p className="mt-2 text-sm text-muted">Enlace no disponible.</p>}
+          {items.map((item) => {
+            const embed = item.media_type === "instagram" && item.instagram_url ? instagramEmbedUrl(item.instagram_url) : null;
+            return (
+              <article key={item.id} className="overflow-hidden rounded-xl border border-border bg-surface">
+                {item.media_type === "image" && (item.media_url || item.thumbnail_url) ? (
+                  <div className="relative aspect-[4/3] bg-surface-alt">
+                    <Image src={(item.media_url || item.thumbnail_url) as string} alt={item.title || "Foto de la comunidad"} fill className="object-cover" sizes="(max-width: 768px) 100vw, 33vw" />
                   </div>
-                </div>
-              ) : (
-                <div className="flex aspect-[4/3] items-center justify-center bg-surface-alt p-6 text-muted">Contenido multimedia</div>
-              )}
-              {(item.title || item.description) ? (
-                <div className="p-4">
-                  {item.title ? <h2 className="font-display text-xl font-semibold text-foreground">{item.title}</h2> : null}
-                  {item.description ? <p className="mt-2 text-sm text-muted">{item.description}</p> : null}
-                </div>
-              ) : null}
-            </article>
-          ))}
+                ) : embed ? (
+                  <div className="bg-surface-alt">
+                    <iframe
+                      src={embed}
+                      title={item.title || "Publicación de Instagram"}
+                      className="h-[420px] w-full"
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                    />
+                  </div>
+                ) : item.media_type === "instagram" ? (
+                  <div className="flex aspect-[4/3] items-center justify-center bg-surface-alt p-6 text-center">
+                    <div>
+                      <p className="font-medium text-foreground">Publicación de Instagram</p>
+                      {item.instagram_url ? (
+                        <a className="mt-3 inline-flex text-sm font-semibold text-brand-red underline decoration-border underline-offset-4" href={item.instagram_url} target="_blank" rel="noopener noreferrer">Ver en Instagram</a>
+                      ) : <p className="mt-2 text-sm text-muted">Enlace no disponible.</p>}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex aspect-[4/3] items-center justify-center bg-surface-alt p-6 text-muted">Contenido multimedia</div>
+                )}
+                {(item.title || item.description) ? (
+                  <div className="p-4">
+                    {item.title ? <h2 className="font-display text-xl font-semibold text-foreground">{item.title}</h2> : null}
+                    {item.description ? <p className="mt-2 text-sm text-muted">{item.description}</p> : null}
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
         </div>
       )}
     </PlaceholderPage>

@@ -1,6 +1,6 @@
 import { AdminShell } from "@/components/admin/admin-shell";
 import { requirePermission } from "@/lib/auth/guards";
-import { createEventAction, deleteEventAction, toggleEventPublishAction } from "@/lib/cms/event-actions";
+import { createEventAction, deleteEventAction, toggleEventPublishAction, updateEventAction } from "@/lib/cms/event-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +16,7 @@ function slugify(value: string) {
 export default async function AdminEventsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; saved?: string; deleted?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; deleted?: string; edit?: string }>;
 }) {
   const { supabase } = await requirePermission("events.manage");
   const params = await searchParams;
@@ -26,6 +26,8 @@ export default async function AdminEventsPage({
     .order("event_type", { ascending: true })
     .order("day_of_week", { ascending: true })
     .order("created_at", { ascending: false });
+
+  const editing = params.edit ? (events ?? []).find((e) => e.id === params.edit) ?? null : null;
 
   return (
     <AdminShell
@@ -38,28 +40,32 @@ export default async function AdminEventsPage({
 
       <div className="grid gap-8 xl:grid-cols-[1fr_1.1fr]">
         <div className="rounded-xl border border-border bg-surface-alt p-5">
-          <h2 className="font-display text-2xl font-semibold text-foreground">Nuevo evento / reunión</h2>
-          <form action={createEventAction} className="mt-4 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-display text-2xl font-semibold text-foreground">{editing ? "Editar evento" : "Nuevo evento / reunión"}</h2>
+            {editing ? <a className="text-sm underline decoration-border underline-offset-4" href="/admin/events">Cancelar</a> : null}
+          </div>
+          <form action={editing ? updateEventAction : createEventAction} className="mt-4 space-y-4">
+            {editing ? <input type="hidden" name="id" value={editing.id} /> : null}
             <div>
               <label className="block text-sm font-medium text-foreground" htmlFor="title">Título</label>
-              <input id="title" name="title" required className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" />
+              <input id="title" name="title" required defaultValue={editing?.title ?? ""} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" />
             </div>
             <div>
               <label className="block text-sm font-medium text-foreground" htmlFor="slug">Slug (URL)</label>
-              <input id="slug" name="slug" required placeholder="reunion-de-jovenes" pattern="[a-z0-9-]+" className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" />
+              <input id="slug" name="slug" required defaultValue={editing?.slug ?? ""} placeholder="reunion-de-jovenes" pattern="[a-z0-9-]+" className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" />
               <p className="mt-1 text-xs text-muted">Minúsculas, números y guiones.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-foreground" htmlFor="event_type">Tipo</label>
-                <select id="event_type" name="event_type" className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2">
+                <select id="event_type" name="event_type" defaultValue={editing?.event_type ?? "recurring"} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2">
                   <option value="recurring">Reunión recurrente</option>
                   <option value="special">Evento especial</option>
                 </select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground" htmlFor="day_of_week">Día (recurrente)</label>
-                <select id="day_of_week" name="day_of_week" className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2">
+                <select id="day_of_week" name="day_of_week" defaultValue={editing?.day_of_week ?? ""} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2">
                   <option value="">-</option>
                   <option value="0">Domingo</option>
                   <option value="1">Lunes</option>
@@ -74,22 +80,22 @@ export default async function AdminEventsPage({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="block text-sm font-medium text-foreground" htmlFor="starts_at">Hora (HH:MM)</label>
-                <input id="starts_at" name="starts_at" type="time" className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" />
+                <input id="starts_at" name="starts_at" type="time" defaultValue={editing?.starts_at ? String(editing.starts_at).slice(0, 5) : ""} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-foreground" htmlFor="location">Ubicación</label>
-                <input id="location" name="location" defaultValue="Murcia 528, Corrientes, Argentina" className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" />
+                <input id="location" name="location" defaultValue={editing?.location ?? "Murcia 528, Corrientes, Argentina"} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" />
               </div>
             </div>
             <div>
               <label className="block text-sm font-medium text-foreground" htmlFor="description">Descripción</label>
-              <textarea id="description" name="description" rows={3} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" />
+              <textarea id="description" name="description" rows={3} defaultValue={editing?.description ?? ""} className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2" />
             </div>
             <div className="flex flex-wrap gap-4 text-sm">
-              <label className="inline-flex items-center gap-2"><input type="checkbox" name="is_published" defaultChecked /> Publicado</label>
-              <label className="inline-flex items-center gap-2"><input type="checkbox" name="is_featured" /> Destacado</label>
+              <label className="inline-flex items-center gap-2"><input type="checkbox" name="is_published" defaultChecked={editing ? editing.is_published : true} /> Publicado</label>
+              <label className="inline-flex items-center gap-2"><input type="checkbox" name="is_featured" defaultChecked={editing?.is_featured ?? false} /> Destacado</label>
             </div>
-            <button type="submit" className="rounded-md bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:opacity-90">Guardar evento</button>
+            <button type="submit" className="rounded-md bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:opacity-90">{editing ? "Actualizar evento" : "Guardar evento"}</button>
           </form>
           <p className="mt-4 text-xs text-muted">Sugerencia de slug: {slugify("Reunión de jóvenes")}</p>
         </div>
@@ -108,9 +114,10 @@ export default async function AdminEventsPage({
                         {event.event_type === "recurring" ? "Recurrente" : "Especial"} {event.is_published ? "· Publicado" : "· Oculto"}
                       </p>
                       <h3 className="mt-1 font-semibold text-foreground">{event.title}</h3>
-                      <p className="mt-1 text-sm text-muted">{event.location}{event.starts_at ? ` · ${String(event.starts_at).slice(0,5)}` : ""}</p>
+                      <p className="mt-1 text-sm text-muted">{event.location}{event.starts_at ? ` · ${String(event.starts_at).slice(0, 5)}` : ""}</p>
                     </div>
                     <div className="flex gap-2">
+                      <a href={`/admin/events?edit=${event.id}`} className="rounded-md border border-border px-3 py-2 text-xs text-foreground hover:bg-surface-alt">Editar</a>
                       <form action={toggleEventPublishAction}>
                         <input type="hidden" name="id" value={event.id} />
                         <input type="hidden" name="next" value={event.is_published ? "false" : "true"} />

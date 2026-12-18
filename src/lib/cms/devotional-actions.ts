@@ -15,10 +15,8 @@ const schema = z.object({
   author_name: z.string().max(120).optional().or(z.literal("")),
 });
 function clean(value: FormDataEntryValue | null) { return typeof value === "string" ? value.trim() : ""; }
-
-export async function createDevotionalAction(formData: FormData) {
-  const { supabase, user } = await requirePermission("devotionals.create");
-  const parsed = schema.safeParse({
+function parse(formData: FormData) {
+  return schema.safeParse({
     title: clean(formData.get("title")),
     slug: clean(formData.get("slug")),
     bible_reference: clean(formData.get("bible_reference")),
@@ -26,15 +24,25 @@ export async function createDevotionalAction(formData: FormData) {
     prayer: clean(formData.get("prayer")),
     author_name: clean(formData.get("author_name")),
   });
+}
+function payload(data: z.infer<typeof schema>) {
+  return {
+    title: data.title,
+    slug: data.slug,
+    bible_reference: data.bible_reference || null,
+    body: data.body,
+    prayer: data.prayer || null,
+    author_name: data.author_name || null,
+  };
+}
+
+export async function createDevotionalAction(formData: FormData) {
+  const { supabase, user } = await requirePermission("devotionals.create");
+  const parsed = parse(formData);
   if (!parsed.success) redirect("/admin/devotionals?error=invalid");
 
   const { data, error } = await supabase.from("devotionals").insert({
-    title: parsed.data.title,
-    slug: parsed.data.slug,
-    bible_reference: parsed.data.bible_reference || null,
-    body: parsed.data.body,
-    prayer: parsed.data.prayer || null,
-    author_name: parsed.data.author_name || null,
+    ...payload(parsed.data),
     status: "draft",
     created_by: user.id,
   }).select("id").single();
@@ -47,6 +55,24 @@ export async function createDevotionalAction(formData: FormData) {
     notes: "Borrador creado",
   });
   await logAudit({ actorUserId: user.id, action: "devotional.create", entityType: "devotional", entityId: data.id, metadata: { slug: parsed.data.slug } });
+  revalidatePath("/admin/devotionals");
+  redirect("/admin/devotionals?saved=1");
+}
+
+export async function updateDevotionalAction(formData: FormData) {
+  const { supabase, user } = await requirePermission("devotionals.create");
+  const id = clean(formData.get("id"));
+  if (!id) redirect("/admin/devotionals?error=invalid");
+  const parsed = parse(formData);
+  if (!parsed.success) redirect(`/admin/devotionals?edit=${id}&error=invalid`);
+
+  const { data: existing } = await supabase.from("devotionals").select("status").eq("id", id).maybeSingle();
+  if (!existing) redirect("/admin/devotionals?error=not_found");
+  if (!["draft", "rejected"].includes(existing.status)) redirect(`/admin/devotionals?edit=${id}&error=not_editable`);
+
+  const { error } = await supabase.from("devotionals").update(payload(parsed.data)).eq("id", id);
+  if (error) redirect(`/admin/devotionals?edit=${id}&error=save`);
+  await logAudit({ actorUserId: user.id, action: "devotional.update", entityType: "devotional", entityId: id, metadata: { slug: parsed.data.slug } });
   revalidatePath("/admin/devotionals");
   redirect("/admin/devotionals?saved=1");
 }
