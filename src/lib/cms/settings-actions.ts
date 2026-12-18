@@ -56,8 +56,9 @@ export async function updateSiteSettingsAction(formData: FormData) {
   const { error } = await supabase.from("site_settings").upsert({ id: true, ...payload });
   if (error) redirect("/admin/settings?error=save");
   await logAudit({ actorUserId: user.id, action: "site_settings.update", entityType: "site_settings", entityId: null, metadata: { fields: Object.keys(payload) } });
-  revalidatePath("/"); revalidatePath("/contact"); revalidatePath("/schedule"); revalidatePath("/giving");
+  revalidatePath("/", "layout");
   revalidatePath("/admin/settings");
+
   redirect("/admin/settings?saved=site");
 }
 

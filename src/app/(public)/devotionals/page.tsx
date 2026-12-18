@@ -2,9 +2,8 @@ import Link from "next/link";
 import { CmsSections } from "@/components/public/cms-sections";
 import { PlaceholderPage } from "@/components/public/page-shell";
 import { PushOptIn } from "@/components/public/push-opt-in";
-import { siteConfig } from "@/lib/site";
 import { getPublishedDevotionals } from "@/lib/cms/devotionals";
-import { generateCmsMetadata, getPublishedPage } from "@/lib/cms/public";
+import { generateCmsMetadata, getPublishedPage, getSiteSettings } from "@/lib/cms/public";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +15,7 @@ export async function generateMetadata() {
 }
 
 export default async function DevotionalsPage() {
-  const [devotionals, cms] = await Promise.all([getPublishedDevotionals(), getPublishedPage("devotionals")]);
+  const [devotionals, cms, settings] = await Promise.all([getPublishedDevotionals(), getPublishedPage("devotionals"), getSiteSettings()]);
   const hero = cms?.sections.find((section) => section.key === "hero" || section.key === "intro");
 
   return (
@@ -33,7 +32,7 @@ export default async function DevotionalsPage() {
           <p className="text-muted">Todavía no hay devocionales publicados.</p>
           <p className="mt-4 text-sm text-muted">
             También podés seguir nuestro canal de WhatsApp: {" "}
-            <a className="font-medium text-brand-red underline decoration-border underline-offset-4" href={siteConfig.contact.whatsappChannel} target="_blank" rel="noopener noreferrer">
+            <a className="font-medium text-brand-red underline decoration-border underline-offset-4" href={settings.whatsapp_channel_url || "#"} target="_blank" rel="noopener noreferrer">
               canal de devocionales
             </a>.
           </p>

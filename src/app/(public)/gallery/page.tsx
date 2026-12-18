@@ -1,8 +1,7 @@
 import Image from "next/image";
 import { CmsSections } from "@/components/public/cms-sections";
 import { PlaceholderPage } from "@/components/public/page-shell";
-import { siteConfig } from "@/lib/site";
-import { generateCmsMetadata, getPublishedGallery, getPublishedPage } from "@/lib/cms/public";
+import { generateCmsMetadata, getPublishedGallery, getPublishedPage, getSiteSettings } from "@/lib/cms/public";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +28,7 @@ function instagramEmbedUrl(url: string) {
 }
 
 export default async function GalleryPage() {
-  const [items, cms] = await Promise.all([getPublishedGallery(), getPublishedPage("gallery")]);
+  const [items, cms, settings] = await Promise.all([getPublishedGallery(), getPublishedPage("gallery"), getSiteSettings()]);
   const hero = cms?.sections.find((section) => section.key === "hero" || section.key === "intro");
 
   return (
@@ -43,7 +42,7 @@ export default async function GalleryPage() {
           <p>La galería estará disponible pronto.</p>
           <p className="mt-3 text-sm">
             Mientras tanto podés ver nuestro perfil: {" "}
-            <a className="font-medium text-brand-red underline decoration-border underline-offset-4" href={siteConfig.contact.instagram} target="_blank" rel="noopener noreferrer">Instagram de Jesús es Rey</a>.
+            <a className="font-medium text-brand-red underline decoration-border underline-offset-4" href={settings.instagram_url || "#"} target="_blank" rel="noopener noreferrer">Instagram</a>.
           </p>
         </div>
       ) : (

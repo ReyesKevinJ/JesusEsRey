@@ -39,7 +39,8 @@ export default async function HomePage() {
 
   const recurring = events.filter((e) => e.event_type === "recurring").slice(0, 2);
   const schedule = recurring.length > 0 ? recurring : siteConfig.schedule.map((s) => ({
-    id: s.id, title: s.name, description: s.description, day_of_week: s.day === "Sábados" ? 6 : 0, starts_at: "19:00", location: siteConfig.location.full,
+    id: s.id, title: s.name, description: s.description, day_of_week: s.day === "Sábados" ? 6 : 0, starts_at: "19:00", location: settings.address,
+
   }));
 
   return (

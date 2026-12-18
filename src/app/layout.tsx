@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Cormorant_Garamond, Libre_Caslon_Text, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { getSiteSettings } from "@/lib/cms/public";
+
 
 const display = Cormorant_Garamond({
   variable: "--font-display",
@@ -24,21 +26,25 @@ const ui = Source_Sans_3({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "Jesús es Rey | Iglesia en Corrientes",
-    template: "%s | Jesús es Rey",
-  },
-  description:
-    "Iglesia cristiana en Corrientes, Argentina. Reuniones, devocionales, novedades y un lugar para acercarte a Dios.",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
-  openGraph: {
-    title: "Jesús es Rey",
-    description: "Donde Cristo reina, ocurren milagros. Iglesia en Corrientes, Argentina.",
-    locale: "es_AR",
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSiteSettings();
+
+  return {
+    title: {
+      default: `${settings.church_name} | Iglesia en ${settings.city}`,
+      template: `%s | ${settings.church_name}`,
+    },
+    description: `Iglesia cristiana en ${settings.city}, ${settings.country}. Reuniones, devocionales, novedades y un lugar para acercarte a Dios.`,
+    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+    openGraph: {
+      title: settings.church_name,
+      description: settings.tagline,
+      locale: "es_AR",
+      type: "website",
+    },
+  };
+}
+
 
 const themeInitScript = `
 (() => {

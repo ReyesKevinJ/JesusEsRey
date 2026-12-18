@@ -1,16 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { publicNav, siteConfig } from "@/lib/site";
+import { getSiteSettings } from "@/lib/cms/public";
+import { publicNav } from "@/lib/site";
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const settings = await getSiteSettings();
+
   return (
     <header className="border-b border-border bg-surface/95 backdrop-blur">
       <div className="container-page flex items-center justify-between gap-4 py-3">
         <Link href="/" className="flex items-center gap-3">
           <Image
             src="/brand/logo-jesus-es-rey.png"
-            alt="Logo de Jesús es Rey"
+            alt={`Logo de ${settings.church_name}`}
             width={56}
             height={56}
             priority
@@ -18,10 +21,10 @@ export function SiteHeader() {
           />
           <div className="leading-tight">
             <p className="font-display text-lg font-semibold tracking-wide text-brand-red">
-              {siteConfig.name}
+              {settings.church_name}
             </p>
             <p className="hidden font-editorial text-sm text-muted sm:block">
-              {siteConfig.tagline}
+              {settings.tagline}
             </p>
           </div>
         </Link>

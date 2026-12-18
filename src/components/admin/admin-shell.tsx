@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { adminNav, siteConfig } from "@/lib/site";
+import { getSiteSettings } from "@/lib/cms/public";
+import { adminNav } from "@/lib/site";
 
-export function AdminShell({
+export async function AdminShell({
   title,
   description,
   children,
@@ -10,12 +11,14 @@ export function AdminShell({
   description: string;
   children?: React.ReactNode;
 }) {
+  const settings = await getSiteSettings();
+
   return (
     <div className="min-h-screen bg-background">
       <div className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-red">{siteConfig.name}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-red">{settings.church_name}</p>
             <p className="font-display text-xl font-semibold text-foreground">Panel administrativo</p>
           </div>
           <div className="flex items-center gap-3 text-sm">

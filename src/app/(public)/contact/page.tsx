@@ -36,11 +36,15 @@ export default async function ContactPage() {
           <ul className="mt-3 space-y-3 text-muted">
             <li>
               <span className="font-medium text-foreground">Instagram: </span>
-              <a className="underline decoration-border underline-offset-4 hover:text-foreground" href={s.instagram_url} target="_blank" rel="noopener noreferrer">@iglesiajesusesrey</a>
+              {s.instagram_url ? (
+                <a className="underline decoration-border underline-offset-4 hover:text-foreground" href={s.instagram_url} target="_blank" rel="noopener noreferrer">Instagram</a>
+              ) : "por confirmar"}
             </li>
             <li>
               <span className="font-medium text-foreground">Canal de WhatsApp: </span>
-              <a className="underline decoration-border underline-offset-4 hover:text-foreground" href={s.whatsapp_channel_url} target="_blank" rel="noopener noreferrer">Devocionales</a>
+              {s.whatsapp_channel_url ? (
+                <a className="underline decoration-border underline-offset-4 hover:text-foreground" href={s.whatsapp_channel_url} target="_blank" rel="noopener noreferrer">Devocionales</a>
+              ) : "por confirmar"}
             </li>
             <li><span className="font-medium text-foreground">Teléfono:</span> {s.contact_phone || "por confirmar"}</li>
             <li><span className="font-medium text-foreground">Correo:</span> {s.contact_email || "por confirmar"}</li>

@@ -25,6 +25,12 @@ export default async function AdminPagesPage({ searchParams }: { searchParams: P
     <AdminShell title="Páginas" description="Editar páginas y secciones del sitio público (sin exponer datos privados).">
       {params.saved ? <p className="mb-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">Cambios guardados.</p> : null}
       {params.error ? <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">No se pudo completar la acción ({params.error}).</p> : null}
+      <p className="mb-4 rounded-md border border-border bg-surface-alt px-3 py-2 text-sm text-muted">
+        Dirección, teléfono, correo, Instagram, WhatsApp y datos de ofrendas se administran en {" "}
+        <a className="font-semibold text-brand-red underline decoration-border underline-offset-4" href="/admin/settings">Configuración</a>.
+        Los cambios se reflejan en el encabezado, pie, contacto, devocionales, galería y ofrendas.
+      </p>
+
 
       <div className="grid gap-8 xl:grid-cols-[280px_1fr]">
         <aside className="rounded-xl border border-border bg-surface-alt p-4">
